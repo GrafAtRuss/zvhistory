@@ -84,7 +84,52 @@ class HistoryController extends BaseController
             }
         }
 
-        return ['tags' => $tags, 'authors' => $authors, 'finished' => $finished];
+        $progress = $this->progress($raw['progress'] ?? []);
+
+        foreach ($finished as $id) {
+            unset($progress[$id]);
+        }
+
+        return ['tags' => $tags, 'authors' => $authors, 'finished' => $finished, 'progress' => $progress];
+    }
+
+    private function progress($raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $rows = [];
+
+        foreach ($raw as $id => $row) {
+            $id = (string) $id;
+
+            if (!preg_match('/^[A-Za-z0-9:_\\-]{3,80}$/', $id) || !is_array($row)) {
+                continue;
+            }
+
+            $t = max(0, (int) ($row['t'] ?? 0));
+            $d = max(0, min(43200, (int) ($row['d'] ?? 0)));
+            $at = max(0, (int) ($row['at'] ?? 0));
+
+            if ($t < 5 || $t > 43200) {
+                continue;
+            }
+
+            $rows[] = ['id' => $id, 't' => $t, 'd' => $d, 'at' => $at];
+        }
+
+        usort($rows, static function (array $a, array $b): int {
+            return $b['at'] <=> $a['at'];
+        });
+
+        $out = [];
+
+        foreach (array_slice($rows, 0, 40) as $row) {
+            $out[$row['id']] = ['t' => $row['t'], 'd' => $row['d'], 'at' => $row['at']];
+        }
+
+        return $out;
     }
 
     private function scores($raw): array
@@ -130,11 +175,33 @@ class HistoryController extends BaseController
             }
         }
 
+        $progress = $this->mergeProgress($old['progress'] ?? [], $fresh['progress'] ?? []);
+
+        foreach ($finished as $id) {
+            unset($progress[$id]);
+        }
+
         return [
             'tags' => $this->mergeScores($old['tags'], $fresh['tags']),
             'authors' => $this->mergeScores($old['authors'], $fresh['authors']),
             'finished' => $finished,
+            'progress' => $progress,
         ];
+    }
+
+    private function mergeProgress(array $old, array $fresh): array
+    {
+        $out = $old;
+
+        foreach ($fresh as $id => $row) {
+            $current = $out[$id] ?? null;
+
+            if (!is_array($current) || (int) ($row['at'] ?? 0) >= (int) ($current['at'] ?? 0)) {
+                $out[$id] = $row;
+            }
+        }
+
+        return $this->progress($out);
     }
 
     private function mergeScores(array $old, array $fresh): array

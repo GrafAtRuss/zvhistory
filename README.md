@@ -4,7 +4,7 @@
 
 Установка по URL:
 
-https://raw.githubusercontent.com/GrafAtRuss/zvhistory/main/dist/pkg_zvhistory-1.0.0.zip
+https://raw.githubusercontent.com/GrafAtRuss/zvhistory/main/dist/pkg_zvhistory-1.0.1.zip
 
 Ключ API по умолчанию: `c4e8a1b09f6d2745ab31e0c87d5f2a64`
 
@@ -19,7 +19,7 @@ https://raw.githubusercontent.com/GrafAtRuss/zvhistory/main/dist/pkg_zvhistory-1
 `POST /index.php?option=com_zvhistory&task=history.push`
 
 ```json
-{"vkid":123,"taste":{"tags":{"мульт":2},"authors":{},"finished":["youtube:dQw4w9wgxcQ"]}}
+{"vkid":123,"taste":{"tags":{"мульт":2},"authors":{},"finished":["youtube:dQw4w9wgxcQ"],"progress":{"vk:-1_2":{"t":95,"d":600,"at":1765900000}}}}
 ```
 
 Ответ: `{"ok":true,"vkid":123,"taste":{...}}`

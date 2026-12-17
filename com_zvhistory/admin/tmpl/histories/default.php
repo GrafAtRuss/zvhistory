@@ -17,10 +17,11 @@ use Joomla\CMS\Language\Text;
 	<?php foreach ($this->items as $item) :
 	    $taste = json_decode((string) $item->taste, true);
 	    $count = is_array($taste['finished'] ?? null) ? count($taste['finished']) : 0;
+	    $open = is_array($taste['progress'] ?? null) ? count($taste['progress']) : 0;
 	    ?>
 		<tr>
 			<td><?php echo (int) $item->vkid; ?></td>
-			<td><?php echo (int) $count; ?></td>
+			<td><?php echo (int) $count . ($open > 0 ? ' + ' . (int) $open : ''); ?></td>
 			<td><?php echo htmlspecialchars((string) $item->updated, ENT_QUOTES, 'UTF-8'); ?></td>
 		</tr>
 	<?php endforeach; ?>

@@ -3,6 +3,14 @@
 	<changelog>
 		<element>pkg_zvhistory</element>
 		<type>package</type>
+		<version>1.0.1</version>
+		<note>
+			<item>История хранит не только досмотренные ролики, но и место остановки.</item>
+		</note>
+	</changelog>
+	<changelog>
+		<element>pkg_zvhistory</element>
+		<type>package</type>
 		<version>1.0.0</version>
 		<note>
 			<item>Первая версия: общая история просмотра по id ВКонтакте.</item>
