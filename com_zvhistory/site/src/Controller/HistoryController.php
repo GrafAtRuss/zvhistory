@@ -20,11 +20,7 @@ class HistoryController extends BaseController
     public function push(): void
     {
         $this->guard();
-        $raw = file_get_contents('php://input') ?: '';
-        $data = json_decode($raw, true);
-        if (!is_array($data)) {
-            $data = [];
-        }
+        $data = $this->payload();
         $vkid = $this->vkid((string) ($data['vkid'] ?? $this->input->getString('vkid', '')));
         $incoming = $this->taste(is_array($data['taste'] ?? null) ? $data['taste'] : $data);
         $merged = $this->merge($this->load($vkid), $incoming);
@@ -93,6 +89,47 @@ class HistoryController extends BaseController
         return ['tags' => $tags, 'authors' => $authors, 'finished' => $finished, 'progress' => $progress];
     }
 
+    private function payload(): array
+    {
+        $raw = file_get_contents('php://input') ?: '';
+        $data = json_decode($raw, true);
+
+        if (is_array($data) && $data !== []) {
+            return $data;
+        }
+
+        $posted = (string) $this->input->post->get('taste', '', 'raw');
+
+        if ($posted !== '') {
+            $taste = json_decode($posted, true);
+
+            return [
+                'vkid' => (string) $this->input->post->getString('vkid', $this->input->getString('vkid', '')),
+                'taste' => is_array($taste) ? $taste : [],
+            ];
+        }
+
+        try {
+            $json = $this->input->json;
+
+            if ($json instanceof \Joomla\Input\Input) {
+                $nested = $json->get('taste', null, 'raw');
+
+                if (is_array($nested) || (is_string($nested) && $nested !== '')) {
+                    $taste = is_array($nested) ? $nested : json_decode($nested, true);
+
+                    return [
+                        'vkid' => (string) ($json->get('vkid', $this->input->getString('vkid', ''), 'raw') ?? ''),
+                        'taste' => is_array($taste) ? $taste : [],
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return is_array($data) ? $data : [];
+    }
+
     private function progress($raw): array
     {
         if (!is_array($raw)) {
@@ -111,12 +148,14 @@ class HistoryController extends BaseController
             $t = max(0, (int) ($row['t'] ?? 0));
             $d = max(0, min(43200, (int) ($row['d'] ?? 0)));
             $at = max(0, (int) ($row['at'] ?? 0));
+            $title = mb_substr(trim((string) ($row['title'] ?? '')), 0, 120);
+            $source = mb_substr(trim((string) ($row['source'] ?? '')), 0, 24);
 
-            if ($t < 5 || $t > 43200) {
+            if ($t < 1 || $t > 43200) {
                 continue;
             }
 
-            $rows[] = ['id' => $id, 't' => $t, 'd' => $d, 'at' => $at];
+            $rows[] = ['id' => $id, 't' => $t, 'd' => $d, 'at' => $at, 'title' => $title, 'source' => $source];
         }
 
         usort($rows, static function (array $a, array $b): int {
@@ -126,7 +165,17 @@ class HistoryController extends BaseController
         $out = [];
 
         foreach (array_slice($rows, 0, 40) as $row) {
-            $out[$row['id']] = ['t' => $row['t'], 'd' => $row['d'], 'at' => $row['at']];
+            $item = ['t' => $row['t'], 'd' => $row['d'], 'at' => $row['at']];
+
+            if ($row['title'] !== '') {
+                $item['title'] = $row['title'];
+            }
+
+            if ($row['source'] !== '') {
+                $item['source'] = $row['source'];
+            }
+
+            $out[$row['id']] = $item;
         }
 
         return $out;

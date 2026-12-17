@@ -3,6 +3,14 @@
 	<changelog>
 		<element>pkg_zvhistory</element>
 		<type>package</type>
+		<version>1.0.2</version>
+		<note>
+			<item>История принимает запись надёжнее и хранит название ролика вместе с местом остановки.</item>
+		</note>
+	</changelog>
+	<changelog>
+		<element>pkg_zvhistory</element>
+		<type>package</type>
 		<version>1.0.1</version>
 		<note>
 			<item>История хранит не только досмотренные ролики, но и место остановки.</item>
