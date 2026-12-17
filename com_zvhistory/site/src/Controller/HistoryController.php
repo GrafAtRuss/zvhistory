@@ -38,7 +38,16 @@ class HistoryController extends BaseController
         }
 
         $expected = (string) $params->get('api_key', '');
-        $given = trim((string) $this->input->getString('key', ''));
+
+        if ($expected === '') {
+            $expected = 'c4e8a1b09f6d2745ab31e0c87d5f2a64';
+        }
+
+        $given = trim((string) $this->input->get('key', '', 'raw'));
+
+        if ($given === '') {
+            $given = trim((string) $this->input->post->get('key', '', 'raw'));
+        }
 
         if ($given === '') {
             $given = trim((string) $this->input->server->getString('HTTP_X_ZVHISTORY_KEY', ''));
@@ -102,9 +111,14 @@ class HistoryController extends BaseController
 
         if ($posted !== '') {
             $taste = json_decode($posted, true);
+            $vk = trim((string) $this->input->post->get('vkid', '', 'raw'));
+
+            if ($vk === '') {
+                $vk = trim((string) $this->input->get('vkid', '', 'raw'));
+            }
 
             return [
-                'vkid' => (string) $this->input->post->getString('vkid', $this->input->getString('vkid', '')),
+                'vkid' => $vk,
                 'taste' => is_array($taste) ? $taste : [],
             ];
         }
@@ -150,12 +164,17 @@ class HistoryController extends BaseController
             $at = max(0, (int) ($row['at'] ?? 0));
             $title = mb_substr(trim((string) ($row['title'] ?? '')), 0, 120);
             $source = mb_substr(trim((string) ($row['source'] ?? '')), 0, 24);
+            $thumb = trim((string) ($row['thumb'] ?? ''));
+
+            if (!preg_match('#^https://#', $thumb) || strlen($thumb) > 400) {
+                $thumb = '';
+            }
 
             if ($t < 1 || $t > 43200) {
                 continue;
             }
 
-            $rows[] = ['id' => $id, 't' => $t, 'd' => $d, 'at' => $at, 'title' => $title, 'source' => $source];
+            $rows[] = ['id' => $id, 't' => $t, 'd' => $d, 'at' => $at, 'title' => $title, 'source' => $source, 'thumb' => $thumb];
         }
 
         usort($rows, static function (array $a, array $b): int {
@@ -173,6 +192,10 @@ class HistoryController extends BaseController
 
             if ($row['source'] !== '') {
                 $item['source'] = $row['source'];
+            }
+
+            if ($row['thumb'] !== '') {
+                $item['thumb'] = $row['thumb'];
             }
 
             $out[$row['id']] = $item;
@@ -246,6 +269,14 @@ class HistoryController extends BaseController
             $current = $out[$id] ?? null;
 
             if (!is_array($current) || (int) ($row['at'] ?? 0) >= (int) ($current['at'] ?? 0)) {
+                if (is_array($current)) {
+                    foreach (['title', 'source', 'thumb'] as $key) {
+                        if (($row[$key] ?? '') === '' && ($current[$key] ?? '') !== '') {
+                            $row[$key] = $current[$key];
+                        }
+                    }
+                }
+
                 $out[$id] = $row;
             }
         }
@@ -315,6 +346,9 @@ class HistoryController extends BaseController
             http_response_code($status);
             header('Content-Type: application/json; charset=utf-8');
             header('Cache-Control: no-store');
+            header('Access-Control-Allow-Origin: *');
+            header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+            header('Access-Control-Allow-Headers: Content-Type, X-Zvhistory-Key');
         }
 
         echo $body === false ? '{"ok":false}' : $body;

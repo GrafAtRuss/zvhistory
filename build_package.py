@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-PKG_NAME = "pkg_zvhistory-1.0.2.zip"
+PKG_NAME = "pkg_zvhistory-1.0.3.zip"
 
 def zip_dir(src: Path, dest: Path, include_zip: bool = False) -> None:
     if dest.exists():

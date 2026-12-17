@@ -3,6 +3,14 @@
 	<changelog>
 		<element>pkg_zvhistory</element>
 		<type>package</type>
+		<version>1.0.3</version>
+		<note>
+			<item>История хранит картинку ролика и принимает запись формой, а не только JSON.</item>
+		</note>
+	</changelog>
+	<changelog>
+		<element>pkg_zvhistory</element>
+		<type>package</type>
 		<version>1.0.2</version>
 		<note>
 			<item>История принимает запись надёжнее и хранит название ролика вместе с местом остановки.</item>

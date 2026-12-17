@@ -4,7 +4,7 @@
 
 Установка по URL:
 
-https://raw.githubusercontent.com/GrafAtRuss/zvhistory/main/dist/pkg_zvhistory-1.0.2.zip
+https://raw.githubusercontent.com/GrafAtRuss/zvhistory/main/dist/pkg_zvhistory-1.0.3.zip
 
 Ключ API по умолчанию: `c4e8a1b09f6d2745ab31e0c87d5f2a64`
 
