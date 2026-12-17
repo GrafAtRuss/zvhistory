@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+	<changelog>
+		<element>pkg_zvhistory</element>
+		<type>package</type>
+		<version>1.0.0</version>
+		<note>
+			<item>Первая версия: общая история просмотра по id ВКонтакте.</item>
+		</note>
+	</changelog>
+</changelogs>

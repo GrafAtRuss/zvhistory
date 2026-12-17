@@ -1,0 +1,207 @@
+<?php
+
+namespace GrafAtRuss\Component\Zvhistory\Site\Controller;
+
+\defined('_JEXEC') or die;
+
+use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Factory;
+use Joomla\CMS\MVC\Controller\BaseController;
+
+class HistoryController extends BaseController
+{
+    public function pull(): void
+    {
+        $this->guard();
+        $vkid = $this->vkid((string) $this->input->getString('vkid', ''));
+        $this->send(['ok' => true, 'vkid' => $vkid, 'taste' => $this->load($vkid)]);
+    }
+
+    public function push(): void
+    {
+        $this->guard();
+        $raw = file_get_contents('php://input') ?: '';
+        $data = json_decode($raw, true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+        $vkid = $this->vkid((string) ($data['vkid'] ?? $this->input->getString('vkid', '')));
+        $incoming = $this->taste(is_array($data['taste'] ?? null) ? $data['taste'] : $data);
+        $merged = $this->merge($this->load($vkid), $incoming);
+        $this->store($vkid, $merged);
+        $this->send(['ok' => true, 'vkid' => $vkid, 'taste' => $merged]);
+    }
+
+    private function guard(): void
+    {
+        $this->app->allowCache(false);
+        $params = ComponentHelper::getParams('com_zvhistory');
+
+        if (!(int) $params->get('api_enabled', 1)) {
+            $this->send(['ok' => false, 'error' => 'disabled'], 403);
+        }
+
+        $expected = (string) $params->get('api_key', '');
+        $given = trim((string) $this->input->getString('key', ''));
+
+        if ($given === '') {
+            $given = trim((string) $this->input->server->getString('HTTP_X_ZVHISTORY_KEY', ''));
+        }
+
+        if ($expected === '' || $given === '' || !hash_equals($expected, $given)) {
+            $this->send(['ok' => false, 'error' => 'forbidden'], 403);
+        }
+    }
+
+    private function vkid(string $value): int
+    {
+        if (!preg_match('/^[1-9][0-9]{0,15}$/', $value)) {
+            $this->send(['ok' => false, 'error' => 'vkid'], 400);
+        }
+
+        return (int) $value;
+    }
+
+    private function taste(array $raw): array
+    {
+        $tags = $this->scores($raw['tags'] ?? []);
+        $authors = $this->scores($raw['authors'] ?? []);
+        $finished = [];
+
+        foreach ((array) ($raw['finished'] ?? []) as $id) {
+            $id = (string) $id;
+
+            if (!preg_match('/^[A-Za-z0-9:_\\-]{3,80}$/', $id)) {
+                continue;
+            }
+
+            if (!in_array($id, $finished, true)) {
+                $finished[] = $id;
+            }
+
+            if (count($finished) >= 40) {
+                break;
+            }
+        }
+
+        return ['tags' => $tags, 'authors' => $authors, 'finished' => $finished];
+    }
+
+    private function scores($raw): array
+    {
+        if (!is_array($raw)) {
+            return [];
+        }
+
+        $out = [];
+
+        foreach ($raw as $key => $value) {
+            $key = mb_substr(trim((string) $key), 0, 40);
+
+            if ($key === '') {
+                continue;
+            }
+
+            $score = max(-8, min(12, (int) $value));
+
+            if ($score !== 0) {
+                $out[$key] = $score;
+            }
+
+            if (count($out) >= 40) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    private function merge(array $old, array $fresh): array
+    {
+        $finished = [];
+
+        foreach (array_merge($fresh['finished'], $old['finished']) as $id) {
+            if (!in_array($id, $finished, true)) {
+                $finished[] = $id;
+            }
+
+            if (count($finished) >= 40) {
+                break;
+            }
+        }
+
+        return [
+            'tags' => $this->mergeScores($old['tags'], $fresh['tags']),
+            'authors' => $this->mergeScores($old['authors'], $fresh['authors']),
+            'finished' => $finished,
+        ];
+    }
+
+    private function mergeScores(array $old, array $fresh): array
+    {
+        $out = $old;
+
+        foreach ($fresh as $key => $value) {
+            $current = (int) ($out[$key] ?? 0);
+
+            if ($current === 0) {
+                $out[$key] = $value;
+            } elseif (($current >= 0 && $value >= 0) || ($current <= 0 && $value <= 0)) {
+                $out[$key] = abs($value) > abs($current) ? $value : $current;
+            } else {
+                $out[$key] = max(-8, min(12, $current + $value));
+            }
+
+            if ((int) $out[$key] === 0) {
+                unset($out[$key]);
+            }
+        }
+
+        return $out;
+    }
+
+    private function load(int $vkid): array
+    {
+        $db = Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
+        $query = $db->getQuery(true)
+            ->select($db->quoteName('taste'))
+            ->from($db->quoteName('#__zvhistory'))
+            ->where($db->quoteName('vkid') . ' = ' . $vkid);
+        $raw = (string) $db->setQuery($query)->loadResult();
+        $data = json_decode($raw, true);
+
+        return $this->taste(is_array($data) ? $data : []);
+    }
+
+    private function store(int $vkid, array $taste): void
+    {
+        $db = Factory::getContainer()->get(\Joomla\Database\DatabaseInterface::class);
+        $json = json_encode($taste, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $now = Factory::getDate()->toSql();
+        $sql = 'INSERT INTO ' . $db->quoteName('#__zvhistory')
+            . ' (' . $db->quoteName('vkid') . ',' . $db->quoteName('taste') . ',' . $db->quoteName('updated') . ')'
+            . ' VALUES (' . $vkid . ',' . $db->quote((string) $json) . ',' . $db->quote($now) . ')'
+            . ' ON DUPLICATE KEY UPDATE '
+            . $db->quoteName('taste') . ' = VALUES(' . $db->quoteName('taste') . '), '
+            . $db->quoteName('updated') . ' = VALUES(' . $db->quoteName('updated') . ')';
+        $db->setQuery($sql)->execute();
+    }
+
+    private function send(array $payload, int $status = 200): void
+    {
+        $body = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+
+        if (!headers_sent()) {
+            http_response_code($status);
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+        }
+
+        echo $body === false ? '{"ok":false}' : $body;
+        $this->app->close();
+    }
+}

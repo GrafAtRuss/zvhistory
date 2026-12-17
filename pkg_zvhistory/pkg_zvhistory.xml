@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="package" method="upgrade">
+	<name>PKG_ZVHISTORY</name>
+	<packagename>zvhistory</packagename>
+	<author>GrafAtRuss</author>
+	<creationDate>December 2026</creationDate>
+	<copyright>(C) 2026 GrafAtRuss</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<version>1.0.0</version>
+	<packager>GrafAtRuss</packager>
+	<packagerurl>https://github.com/GrafAtRuss</packagerurl>
+	<description>PKG_ZVHISTORY_XML_DESCRIPTION</description>
+	<updateservers>
+		<server type="extension" priority="1" name="История просмотра">https://raw.githubusercontent.com/GrafAtRuss/zvhistory/main/update.xml</server>
+	</updateservers>
+	<files>
+		<file type="component" id="com_zvhistory">com_zvhistory.zip</file>
+	</files>
+	<languages>
+		<language tag="en-GB">language/en-GB/en-GB.pkg_zvhistory.sys.ini</language>
+		<language tag="ru-RU">language/ru-RU/ru-RU.pkg_zvhistory.sys.ini</language>
+		<language tag="be-BY">language/be-BY/be-BY.pkg_zvhistory.sys.ini</language>
+	</languages>
+</extension>

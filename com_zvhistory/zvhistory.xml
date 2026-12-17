@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade">
+	<name>COM_ZVHISTORY</name>
+	<author>GrafAtRuss</author>
+	<creationDate>December 2026</creationDate>
+	<copyright>(C) 2026 GrafAtRuss</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<authorUrl>https://github.com/GrafAtRuss</authorUrl>
+	<version>1.0.0</version>
+	<description>COM_ZVHISTORY_XML_DESCRIPTION</description>
+	<namespace path="src">GrafAtRuss\Component\Zvhistory</namespace>
+	<scriptfile>script.php</scriptfile>
+	<install>
+		<sql>
+			<file driver="mysql" charset="utf8">sql/install.mysql.utf8.sql</file>
+		</sql>
+	</install>
+	<uninstall>
+		<sql>
+			<file driver="mysql" charset="utf8">sql/uninstall.mysql.utf8.sql</file>
+		</sql>
+	</uninstall>
+	<update>
+		<schemas>
+			<schemapath type="mysql">sql/updates/mysql</schemapath>
+		</schemas>
+	</update>
+	<files folder="site">
+		<folder>src</folder>
+	</files>
+	<languages folder="site">
+		<language tag="en-GB">language/en-GB/en-GB.com_zvhistory.ini</language>
+		<language tag="ru-RU">language/ru-RU/ru-RU.com_zvhistory.ini</language>
+		<language tag="be-BY">language/be-BY/be-BY.com_zvhistory.ini</language>
+	</languages>
+	<administration>
+		<menu>COM_ZVHISTORY</menu>
+		<files folder="admin">
+			<filename>access.xml</filename>
+			<filename>config.xml</filename>
+			<folder>services</folder>
+			<folder>sql</folder>
+			<folder>src</folder>
+			<folder>tmpl</folder>
+		</files>
+		<languages folder="admin">
+			<language tag="en-GB">language/en-GB/en-GB.com_zvhistory.ini</language>
+			<language tag="en-GB">language/en-GB/en-GB.com_zvhistory.sys.ini</language>
+			<language tag="ru-RU">language/ru-RU/ru-RU.com_zvhistory.ini</language>
+			<language tag="ru-RU">language/ru-RU/ru-RU.com_zvhistory.sys.ini</language>
+			<language tag="be-BY">language/be-BY/be-BY.com_zvhistory.ini</language>
+			<language tag="be-BY">language/be-BY/be-BY.com_zvhistory.sys.ini</language>
+		</languages>
+	</administration>
+</extension>
