@@ -166,7 +166,7 @@ class HistoryController extends BaseController
             $source = mb_substr(trim((string) ($row['source'] ?? '')), 0, 24);
             $thumb = trim((string) ($row['thumb'] ?? ''));
 
-            if (!preg_match('#^https://#', $thumb) || strlen($thumb) > 400) {
+            if (!preg_match('#^https://#', $thumb) || strlen($thumb) > 900) {
                 $thumb = '';
             }
 
